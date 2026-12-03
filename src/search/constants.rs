@@ -154,6 +154,8 @@ define_tunable_parameters!(
     (FUTILITY_BASE_MARGIN, futility_base_margin_parameter, i32, 10, 0, 400, 20.0),
     (FUTILITY_MARGIN_PER_DEPTH, futility_margin_per_depth_parameter, i32, 114, 0, 300, 15.0),
     (FUTILITY_IMPROVING_MARGIN, futility_improving_margin_parameter, i32, 109, 0, 300, 15.0),
+    (FUTILITY_HISTORY_MULTIPLIER, futility_history_multiplier_parameter, i32, 516, 0, 2048, 128.0),
+    (FUTILITY_HISTORY_DIVISOR, futility_history_divisor_parameter, i32, 6_460_449, 500_000, 32_000_000, 2_000_000.0),
     (SEE_PRUNING_MAX_DEPTH, see_pruning_max_depth_parameter, u32, 9, 1, 16, 1.0),
     (SEE_PRUNING_BASE_MARGIN, see_pruning_base_margin_parameter, i32, 8, 0, 300, 15.0),
     (SEE_PRUNING_MARGIN_PER_DEPTH, see_pruning_margin_per_depth_parameter, i32, 21, 0, 150, 10.0),

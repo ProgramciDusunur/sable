@@ -375,24 +375,33 @@ pub(in crate::search) fn negamax(
         let gives_check = capture_prune
             .gives_check
             .unwrap_or_else(|| !crate::chess::checkers(&next).is_empty());
-        if should_static_prune_quiet(
-            static_eval,
-            depth,
-            alpha,
-            ordered,
-            searched_moves,
-            gives_check,
-        ) || see_quiet_prune(
-            board,
-            ordered,
-            depth,
-            is_pv_node,
-            in_check,
-            needs_full_mate_search,
-            pv_move,
-            searched_moves,
-            gives_check,
-        ) {
+        let static_quiet_prune = ordered.is_quiet
+            && should_static_prune_quiet(
+                static_eval,
+                depth,
+                alpha,
+                ordered,
+                context.ordering().quiet_main_history(
+                    board,
+                    crate::chess::side_to_move(board),
+                    ordered.mv,
+                ),
+                searched_moves,
+                gives_check,
+            );
+        if static_quiet_prune
+            || see_quiet_prune(
+                board,
+                ordered,
+                depth,
+                is_pv_node,
+                in_check,
+                needs_full_mate_search,
+                pv_move,
+                searched_moves,
+                gives_check,
+            )
+        {
             continue;
         }
 
@@ -714,6 +723,7 @@ fn should_static_prune_quiet(
     depth: u32,
     alpha: i32,
     ordered: ScoredMove,
+    quiet_main_history: i32,
     searched_moves: u32,
     gives_check: bool,
 ) -> bool {
@@ -723,8 +733,13 @@ fn should_static_prune_quiet(
     let Some(eval) = static_eval.corrected else {
         return false;
     };
-    should_futility_prune_quiet(depth, eval, alpha, ordered.score, static_eval.improving)
-        || should_prune_late_quiet(depth, searched_moves, ordered.score, static_eval.improving)
+    should_futility_prune_quiet(
+        depth,
+        eval,
+        alpha,
+        quiet_main_history,
+        static_eval.improving,
+    ) || should_prune_late_quiet(depth, searched_moves, ordered.score, static_eval.improving)
 }
 
 fn record_cutoff_and_failures(

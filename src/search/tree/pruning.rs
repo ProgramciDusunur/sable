@@ -189,14 +189,22 @@ pub(in crate::search) fn razor_margin(depth: u32) -> i32 {
 }
 
 #[inline]
-pub(in crate::search) fn futility_margin(depth: u32, improving: bool) -> i32 {
+pub(in crate::search) fn futility_margin(
+    depth: u32,
+    improving: bool,
+    quiet_main_history: i32,
+) -> i32 {
     let base =
         FUTILITY_BASE_MARGIN() + FUTILITY_MARGIN_PER_DEPTH().saturating_mul(depth.min(32) as i32);
-    if improving {
+    let margin = if improving {
         base.saturating_add(FUTILITY_IMPROVING_MARGIN())
     } else {
         base
-    }
+    };
+    let history_margin = i64::from(quiet_main_history)
+        .saturating_mul(i64::from(FUTILITY_HISTORY_MULTIPLIER()))
+        / i64::from(FUTILITY_HISTORY_DIVISOR().max(1));
+    margin.saturating_add(history_margin as i32)
 }
 
 #[inline]
@@ -227,12 +235,12 @@ pub(in crate::search) fn should_futility_prune_quiet(
     depth: u32,
     static_eval: i32,
     alpha: i32,
-    quiet_score: i32,
+    quiet_main_history: i32,
     improving: bool,
 ) -> bool {
     depth <= FUTILITY_MAX_DEPTH()
-        && quiet_score < COUNTER_MOVE_SCORE
-        && static_eval.saturating_add(futility_margin(depth, improving)) <= alpha
+        && static_eval.saturating_add(futility_margin(depth, improving, quiet_main_history))
+            <= alpha
 }
 
 #[inline]
@@ -311,4 +319,32 @@ pub(in crate::search) fn apply_mate_distance_pruning(
     *alpha = (*alpha).max(worst_score);
     *beta = (*beta).min(best_score);
     (*alpha >= *beta).then_some(*alpha)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quiet_main_history_adjusts_futility_pruning_directionally() {
+        let depth = 1;
+        let alpha = futility_margin(depth, false, 0);
+        let history_unit = FUTILITY_HISTORY_DIVISOR().max(1);
+
+        assert!(should_futility_prune_quiet(
+            depth,
+            0,
+            alpha,
+            -history_unit,
+            false
+        ));
+        assert!(!should_futility_prune_quiet(
+            depth,
+            0,
+            alpha,
+            history_unit,
+            false
+        ));
+    }
+
 }

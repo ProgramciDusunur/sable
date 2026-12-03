@@ -73,6 +73,15 @@ impl MoveOrdering {
         )
     }
 
+    pub(in crate::search) fn quiet_main_history(
+        &self,
+        board: &Board,
+        side: Color,
+        mv: Move,
+    ) -> i32 {
+        self.history[Self::quiet_history_index(board, side, mv)]
+    }
+
     pub(in crate::search) fn continuation_index(
         distance_index: usize,
         previous_piece: usize,

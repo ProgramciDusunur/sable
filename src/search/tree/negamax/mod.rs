@@ -463,6 +463,10 @@ pub(in crate::search) fn negamax(
         let reduction = if needs_full_mate_search {
             0
         } else {
+            let futility_reduction = !in_check
+                && static_eval.corrected.is_some_and(|eval| {
+                    should_futility_prune_quiet(depth, eval, alpha, static_eval.improving)
+                });
             late_move_reduction(
                 depth,
                 searched_moves,
@@ -471,6 +475,7 @@ pub(in crate::search) fn negamax(
                 in_check,
                 gives_check,
                 static_eval.improving,
+                futility_reduction,
                 || {
                     context.ordering().reduction_adjustment(board, ordered.mv, move_context, ply)
                 },

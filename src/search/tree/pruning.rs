@@ -38,6 +38,7 @@ pub(in crate::search) fn late_move_reduction(
     in_check: bool,
     gives_check: bool,
     improving: bool,
+    futility_reduction: bool,
     history_adjustment: impl FnOnce() -> i32,
 ) -> u32 {
     let minimum_searched_moves = if is_pv_node { 3 } else { 1 };
@@ -62,6 +63,9 @@ pub(in crate::search) fn late_move_reduction(
     }
     if gives_check {
         reduction -= SPARSE_ENDGAME_QUIET_CHECK_LMR_PROTECTION() as i32 * LMR_SCALE;
+    }
+    if futility_reduction {
+        reduction += LMR_SCALE;
     }
 
     reduction -= history_adjustment();
